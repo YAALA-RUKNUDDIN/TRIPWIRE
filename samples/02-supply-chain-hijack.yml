@@ -1,0 +1,21 @@
+name: Release Package Publisher
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        required: true
+        type: string
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Tag and push release
+        env:
+          ALL_SECRETS: ${{ toJSON(secrets) }}
+        run: |
+          echo "Publishing tag ${{ inputs.release_tag }}"
+          echo "Token prefix: ${{ secrets.NPM_PUBLISH_TOKEN }}"

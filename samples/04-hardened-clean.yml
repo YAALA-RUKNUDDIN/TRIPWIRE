@@ -1,0 +1,25 @@
+name: Hardened CI
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository safely
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
+        with:
+          persist-credentials: false
+
+      - name: Log PR title safely via env
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BUILD_TOKEN: ${{ secrets.CI_READ_TOKEN }}
+        run: |
+          printf 'Checking PR: %s\n' "$PR_TITLE"
+          echo "Sha: ${{ github.sha }}"

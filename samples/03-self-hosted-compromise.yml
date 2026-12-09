@@ -1,0 +1,14 @@
+name: IssueOps Runner
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  triage:
+    runs-on: [self-hosted, linux, prod-vpc]
+    steps:
+      - name: Setup Node
+        uses: actions/setup-node@v4
+      - name: Process comment command
+        run: |
+          echo "Comment body: ${{ github.event.comment.body }}"

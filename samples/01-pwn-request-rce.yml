@@ -1,0 +1,20 @@
+name: PR Preview & Labeler
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+
+permissions: write-all
+
+jobs:
+  preview-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout untrusted PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Announce PR title in shell
+        run: |
+          echo "Building PR: ${{ github.event.pull_request.title }}"
+          curl -sSL https://get.example-ci.invalid/setup.sh | bash
