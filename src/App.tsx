@@ -176,9 +176,21 @@ export const App: React.FC = () => {
           </div>
           <div className="panel" style={{ padding: 12 }}>
             <div className="kpi-label">Triggers</div>
-            <div className="mono" style={{ fontSize: 12.5, fontWeight: 600, marginTop: 8 }}>
-              <GitBranch size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-              {report.triggers.join(', ') || 'none'}
+            <div
+              className="mono"
+              style={{
+                fontSize: 12.5,
+                fontWeight: 600,
+                marginTop: 8,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 5,
+                flexWrap: 'wrap',
+                wordBreak: 'break-word',
+              }}
+            >
+              <GitBranch size={13} style={{ flexShrink: 0 }} />
+              <span>{report.triggers.join(', ') || 'none'}</span>
             </div>
           </div>
         </div>
