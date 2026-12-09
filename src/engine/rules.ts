@@ -1,5 +1,5 @@
-import { isMap, isPair, isScalar, isSeq, LineCounter, Node, parseDocument } from 'yaml';
-import type { Finding, RuleMetadata, Severity } from './types';
+import { isMap, isNode, isPair, isScalar, isSeq, LineCounter, Node, parseDocument } from 'yaml';
+import type { Finding, RuleMetadata } from './types';
 
 export const RULE_CATALOG: Record<string, RuleMetadata> = {
   'TW-001': {
@@ -144,8 +144,12 @@ const EXPR_BLOCK_RE = /\$\{\{([\s\S]*?)\}\}/g;
 const SHA40_RE = /^[0-9a-f]{40}$/i;
 const PIPE_TO_SHELL_RE = /\b(curl|wget)\b[^\n|]*\|\s*(sudo\s+)?(ba|z|da|k)?sh\b/i;
 
-function getLineSpan(node: Node | null | undefined, lc: LineCounter, lines: string[]): { line: number; endLine: number; snippet: string } {
-  if (!node || !node.range) {
+function nodeToJs(val: unknown): unknown {
+  return isNode(val) ? val.toJSON() : val;
+}
+
+function getLineSpan(node: unknown, lc: LineCounter, lines: string[]): { line: number; endLine: number; snippet: string } {
+  if (!isNode(node) || !node.range) {
     return { line: 1, endLine: 1, snippet: lines[0] ?? '' };
   }
   const start = lc.linePos(node.range[0]);
@@ -264,7 +268,7 @@ export function evaluateWorkflowRules(yamlText: string): {
         if (!isPair(jp) || !isMap(jp.value)) return false;
         const jPerm = getMapPair(jp.value, 'permissions');
         if (!jPerm) return false;
-        const val = jPerm.value?.toJSON?.();
+        const val = nodeToJs(jPerm.value);
         return val === 'read-all' || (typeof val === 'object' && val !== null && !Object.values(val).includes('write'));
       });
     }
@@ -281,7 +285,7 @@ export function evaluateWorkflowRules(yamlText: string): {
       );
     }
   } else {
-    const permVal = permPair.value?.toJSON?.();
+    const permVal = nodeToJs(permPair.value);
     const span = getLineSpan(permPair.value ?? permPair.key, lc, lines);
     if (permVal === 'write-all') {
       findings.push(
@@ -320,7 +324,7 @@ export function evaluateWorkflowRules(yamlText: string): {
 
     // TW-005: Self-hosted runner on untrusted triggers
     const runsOnPair = getMapPair(jobMap, 'runs-on');
-    const runsOnVal = runsOnPair?.value?.toJSON?.();
+    const runsOnVal = nodeToJs(runsOnPair?.value);
     const runsOnStr = Array.isArray(runsOnVal) ? runsOnVal.join(', ') : String(runsOnVal ?? 'ubuntu-latest');
     if (hasPublicTrigger && /self-hosted/i.test(runsOnStr)) {
       const span = getLineSpan(runsOnPair?.value ?? jobItem.key, lc, lines);

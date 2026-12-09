@@ -1,4 +1,4 @@
-import { isMap, isPair, isScalar, isSeq, parseDocument } from 'yaml';
+import { isMap, isNode, isPair, isScalar, isSeq, parseDocument } from 'yaml';
 import { analyzeWorkflow } from './analyzer';
 import { UNTRUSTED_EXPR_PATTERNS } from './rules';
 import type { DiffLine, PatchResult } from './types';
@@ -84,7 +84,7 @@ export function generateAutoFix(yamlText: string): PatchResult {
     const insertIdx = root.items.findIndex(
       (it) => isPair(it) && isScalar(it.key) && String(it.key.value) === 'jobs',
     );
-    const newPair = doc.createPair('permissions', { contents: 'read' });
+    const newPair = doc.createPair('permissions', { contents: 'read' }) as never;
     if (insertIdx >= 0) {
       root.items.splice(insertIdx, 0, newPair);
     } else {
@@ -92,9 +92,9 @@ export function generateAutoFix(yamlText: string): PatchResult {
     }
     appliedFixes.push('TW-004: Added top-level `permissions: { contents: read }`');
   } else {
-    const val = permPair.value?.toJSON?.();
+    const val = isNode(permPair.value) ? permPair.value.toJSON() : permPair.value;
     if (val === 'write-all' || (typeof val === 'object' && val !== null && Object.values(val).includes('write'))) {
-      permPair.value = doc.createNode({ contents: 'read' });
+      permPair.value = doc.createNode({ contents: 'read' }) as never;
       appliedFixes.push('TW-004: Downgraded broad write permissions to `{ contents: read }`');
     }
   }
@@ -112,7 +112,7 @@ export function generateAutoFix(yamlText: string): PatchResult {
         const stepsIdx = jobMap.items.findIndex(
           (it) => isPair(it) && isScalar(it.key) && String(it.key.value) === 'steps',
         );
-        const toPair = doc.createPair('timeout-minutes', 15);
+        const toPair = doc.createPair('timeout-minutes', 15) as never;
         if (stepsIdx >= 0) {
           jobMap.items.splice(stepsIdx, 0, toPair);
         } else {
@@ -134,10 +134,10 @@ export function generateAutoFix(yamlText: string): PatchResult {
         if (usesPair && isScalar(usesPair.value) && /^actions\/checkout@/i.test(String(usesPair.value.value)) && hasLaterRun) {
           const withPair = getPair(stepNode, 'with');
           if (!withPair) {
-            stepNode.items.push(doc.createPair('with', { 'persist-credentials': false }));
+            stepNode.items.push(doc.createPair('with', { 'persist-credentials': false }) as never);
             appliedFixes.push(`TW-008: Set \`persist-credentials: false\` on checkout in '${jobId}'`);
           } else if (isMap(withPair.value) && !getPair(withPair.value, 'persist-credentials')) {
-            withPair.value.items.push(doc.createPair('persist-credentials', false));
+            withPair.value.items.push(doc.createPair('persist-credentials', false) as never);
             appliedFixes.push(`TW-008: Set \`persist-credentials: false\` on checkout in '${jobId}'`);
           }
         }
@@ -175,13 +175,13 @@ export function generateAutoFix(yamlText: string): PatchResult {
           });
 
           if (Object.keys(envVarsToAdd).length > 0) {
-            runPair.value = doc.createNode(newRunStr);
+            runPair.value = doc.createNode(newRunStr) as never;
             const envPair = getPair(stepNode, 'env');
             if (!envPair) {
               const runIdx = stepNode.items.findIndex(
                 (it) => isPair(it) && isScalar(it.key) && String(it.key.value) === 'run',
               );
-              const newEnvPair = doc.createPair('env', envVarsToAdd);
+              const newEnvPair = doc.createPair('env', envVarsToAdd) as never;
               if (runIdx >= 0) {
                 stepNode.items.splice(runIdx, 0, newEnvPair);
               } else {
@@ -190,7 +190,7 @@ export function generateAutoFix(yamlText: string): PatchResult {
             } else if (isMap(envPair.value)) {
               for (const [k, v] of Object.entries(envVarsToAdd)) {
                 if (!getPair(envPair.value, k)) {
-                  envPair.value.items.push(doc.createPair(k, v));
+                  envPair.value.items.push(doc.createPair(k, v) as never);
                 }
               }
             }
